@@ -53,3 +53,16 @@ def test_backfill_legacy_columns_leaves_new_files_alone():
 
 def test_retention_data_function_removed():
     assert not hasattr(dq, "get_retention_data")
+
+
+def test_get_event_names_drops_runsignup_distance_suffix(sample_results_df):
+    df = sample_results_df.copy()
+    other = df["Race Group"] == "222"
+    df.loc[other, "Source"] = "runsignup"
+    df.loc[other, "Event Name"] = "Branford Thanksgiving 5K - Kids Fun Run"
+    con = dq.init_db_from_dataframe(df)
+
+    names = {g["group_key"]: g["display_name"] for g in dq.get_event_names(con)}
+
+    assert names["222"] == "Branford Thanksgiving 5K"
+    assert names["111"] == "Test Trot"  # other sources keep their full name

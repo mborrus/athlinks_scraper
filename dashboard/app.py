@@ -22,6 +22,7 @@ DATA_DIR = os.path.join(HERE, "data")
 
 EXAMPLES = {
     "Branford Turkey Trot (Athlinks)": "https://www.athlinks.com/event/15776",
+    "Branford Thanksgiving 5K (RunSignup)": "https://runsignup.com/Race/Results/85945",
     "NYRR Frosty 5K (NYRR)": "https://results.nyrr.org/event/24FROSTY/finishers",
     "#RUNMARANA Turkey Trot (RunSignup)": "https://runsignup.com/Race/Results/100692",
 }

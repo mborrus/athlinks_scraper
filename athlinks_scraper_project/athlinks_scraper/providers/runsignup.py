@@ -4,6 +4,11 @@ API facts (verified 2026-09-06): base https://runsignup.com/Rest, GET with
 format=json, no API key for public results. A RunSignup "race" spans years;
 each "event" is one distance in one year. The results endpoint needs both
 ids, so EventRef.event_id is "{race_id}:{event_id}".
+
+Verified 2026-11-28: the page size parameter is `results_per_page` (an
+unknown name such as `num` is ignored and RunSignup sends its default of 50).
+The public API now refuses results for events that ended more than a year
+ago: it answers HTTP 200 with {"error": {"error_code": 414, "error_msg": ...}}.
 """
 import re
 from datetime import datetime
@@ -83,9 +88,14 @@ class RunSignupProvider(RaceProvider):
         for page in range(1, core.MAX_PAGES + 1):
             data = core.fetch_json(
                 url,
-                params={"format": "json", "event_id": event_id, "num": RUNSIGNUP_PAGE_SIZE, "page": page},
+                params={"format": "json", "event_id": event_id, "results_per_page": RUNSIGNUP_PAGE_SIZE,
+                        "page": page},
                 session=session,
             )
+            error = data.get("error")
+            if error:
+                # Sent with HTTP 200, so raise_for_status() doesn't catch it.
+                raise RuntimeError("RunSignup refused: %s" % (error.get("error_msg") or error))
             sets = [s for s in (data.get("individual_results_sets") or []) if s.get("public_results", "T") == "T"]
             results = (sets[0].get("results") or []) if sets else []
             for r in results:

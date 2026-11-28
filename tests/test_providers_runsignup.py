@@ -69,6 +69,8 @@ def test_fetch_event_pages_and_maps_fields(monkeypatch):
     urls = [c[0] for c in session.calls]
     assert urls == [rs.RUNSIGNUP_API + "/race/100692/results/get-results"] * 2
     assert [c[1]["page"] for c in session.calls] == [1, 2]
+    # RunSignup ignores unknown names (e.g. "num") and then sends only 50 per page.
+    assert all(c[1]["results_per_page"] == 2 for c in session.calls)
     assert all(c[1]["event_id"] == "1024596" for c in session.calls)
     first = df.iloc[0]
     assert first["Name"] == "F1 L1"
@@ -104,3 +106,15 @@ def test_fetch_event_falls_back_to_clock_time(monkeypatch):
     df = rs.RunSignupProvider().fetch_event(ref, session=session)
 
     assert df.loc[0, "Time"] == "21:53"
+
+
+def test_fetch_event_raises_when_runsignup_refuses(monkeypatch):
+    monkeypatch.setattr(core.time, "sleep", lambda s: None)
+    refusal = {"error": {"error_code": 414,
+                         "error_msg": "You do not have access to results for events that ended more than one year ago."}}
+    session = FakeSession([FakeResponse(refusal)])  # HTTP 200, error in the body
+    ref = EventRef(source="runsignup", event_id="85945:950700", name="n", date_str="2025-11-27",
+                   race_group="g", race_type="5K")
+
+    with pytest.raises(RuntimeError, match="more than one year ago"):
+        rs.RunSignupProvider().fetch_event(ref, session=session)

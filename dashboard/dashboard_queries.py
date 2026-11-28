@@ -151,9 +151,13 @@ def get_event_names(con):
         groups = []
         for rec in df.to_dict('records'):
             key = str(rec["group_key"])
+            event_name = rec["event_name"] or key
+            if rec["source_name"] == "runsignup":
+                # RunSignup event names are "<race> - <distance>"; the race is the group.
+                event_name = event_name.rpartition(" - ")[0] or event_name
             groups.append({
                 "group_key": key,
-                "display_name": overrides.get(key) or race_group_label(rec["event_name"] or key),
+                "display_name": overrides.get(key) or race_group_label(event_name),
                 "source_name": rec["source_name"],
                 "n_years": int(rec["n_years"]),
             })
